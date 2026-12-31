@@ -1,5 +1,7 @@
 # WinterMemories-NX — 《冬日狂想曲》Nintendo Switch 原生 C++23 移植引擎
 
+[![pipeline status](https://gitlab.com/adou-nx/WinterMemories-NX/badges/main/pipeline.svg)](https://gitlab.com/adou-nx/WinterMemories-NX/-/commits/main)
+
 > **English Summary**  
 > **WinterMemories-NX** is a standalone native C++23 Nintendo Switch runtime port for *Winter Memories* (RPG Maker MV 1.6.1 / PIXI v4.5.4, 59 active plugins), built directly on **libnx + Deko3D + Audren + FreeType + QuickJS-ng** (zero SDL2 / OpenGL ES / EGL / Dear ImGui / libmpg123).  
 > **Legal Notice:** This repository contains **engine source code and asset-processing scripts only**. No copyrighted game assets (`.rpgmvp`/`.rpgmvo`/`.json`/`.js`), fonts, official artwork, saves, or Nintendo console keys are included or distributed. You must provide your own legally purchased PC copy of the game.

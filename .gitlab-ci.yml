@@ -1,0 +1,86 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+stages:
+  - check
+  - build
+
+gate1-ui-tokens:
+  stage: check
+  image: debian:trixie-slim
+  script:
+    - bash scripts/audit-ui-tokens.sh
+
+host-tests:
+  stage: build
+  image: debian:trixie-slim
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+        g++ cmake ninja-build pkg-config ca-certificates
+        libfreetype-dev libpng-dev libturbojpeg0-dev libvorbis-dev libogg-dev zlib1g-dev
+  script:
+    - echo "=== Gate 3 - Host Release Build & Unit Tests ==="
+    - cmake --preset release
+    - cmake --build build/release -j"$(nproc)"
+    - ctest --test-dir build/release --output-on-failure
+    - echo "=== Gate 2 - Host Debug ASan + UBSan (+ LSan when ptrace allowed) ==="
+    - cmake --preset debug-asan
+    - cmake --build build/debug-asan -j"$(nproc)"
+    - |
+      if env -u ASAN_OPTIONS -u LSAN_OPTIONS -u UBSAN_OPTIONS build/debug-asan/test_foundation 2>&1 | grep -qiE 'ptrace|LeakSanitizer has encountered a fatal error'; then
+        echo "[CI] Container seccomp blocks ptrace for LSan: running ASan + UBSan (detect_leaks=0)"
+        ASAN_OPTIONS=detect_leaks=0 ctest --test-dir build/debug-asan --output-on-failure
+      else
+        echo "[CI] Running full ASan + UBSan + LSan"
+        env -u ASAN_OPTIONS -u LSAN_OPTIONS -u UBSAN_OPTIONS ctest --test-dir build/debug-asan --output-on-failure
+      fi
+
+switch-build:
+  stage: build
+  image: devkitpro/devkita64:latest
+  variables:
+    DEVKITPRO: /opt/devkitpro
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+        cmake ninja-build python3 zip ca-certificates
+    - dkp-pacman -Syu --noconfirm --needed
+        deko3d uam libnx switch-tools switch-cmake devkita64-cmake dkp-cmake-common-utils
+        switch-libpng switch-libjpeg-turbo switch-libvorbisidec switch-libogg
+        switch-freetype switch-harfbuzz switch-bzip2 switch-zlib
+  script:
+    - echo "=== Gate 4 - Compile & Audit 5 SM53 Shaders ==="
+    - bash scripts/build-shaders.sh
+    - echo "=== Gate 5 - Switch Cross-Build & Memory/Stack/Audio-Isolation Audits ==="
+    - bash scripts/build-switch.sh
+    - echo "=== Package Copyright-Free Test NRO Artifact ==="
+    - mkdir -p dist/nro_stage/switch/WinterMemories
+    - cp -f build/switch/WinterMemories.nro dist/nro_stage/switch/WinterMemories/WinterMemories.nro
+    - cp -f LICENSE dist/nro_stage/LICENSE
+    - |
+      cat > dist/nro_stage/README.txt <<'EOF'
+      WinterMemories-NX CI Build (Nintendo Switch Homebrew NRO)
+      License: GPL-3.0-or-later (Engine binary only; NO copyrighted game assets or keys included)
+
+      1. Extract to the root of your Nintendo Switch SD card:
+         sdmc:/switch/WinterMemories/WinterMemories.nro
+      2. Place your legally purchased PC game `www/` contents into:
+         sdmc:/switch/WinterMemories/data/
+      3. Launch Homebrew Menu via Title Override (hold R while starting any game) for Full-RAM mode.
+      EOF
+    - (cd dist/nro_stage && zip -9 -r ../WinterMemories-NX-ci-nro.zip .)
+    - rm -rf dist/nro_stage
+    - (cd dist && sha256sum WinterMemories-NX-ci-nro.zip > WinterMemories-NX-ci-nro.sha256.txt)
+    - ls -lh dist/WinterMemories-NX-ci-nro.zip dist/WinterMemories-NX-ci-nro.sha256.txt
+    - cat dist/WinterMemories-NX-ci-nro.sha256.txt
+  artifacts:
+    name: "WinterMemories-NX-${CI_COMMIT_SHORT_SHA}-nro"
+    expire_in: 30 days
+    paths:
+      - dist/WinterMemories-NX-ci-nro.zip
+      - dist/WinterMemories-NX-ci-nro.sha256.txt
