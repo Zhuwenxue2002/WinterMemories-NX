@@ -43,7 +43,7 @@ jobs:
     steps:
       - run: |
           apt-get update -qq
-          apt-get install -y --no-install-recommends git g++ cmake ninja-build pkg-config ca-certificates libfreetype-dev libpng-dev libturbojpeg0-dev libvorbis-dev libogg-dev zlib1g-dev
+          apt-get install -y --no-install-recommends git python3 g++ cmake ninja-build pkg-config ca-certificates libfreetype-dev libpng-dev libturbojpeg0-dev libvorbis-dev libogg-dev zlib1g-dev
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
