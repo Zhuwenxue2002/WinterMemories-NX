@@ -1,4 +1,7 @@
 #include "core/Log.hpp"
+#ifdef WINTER_SD_LOG
+#include "core/SdLog.hpp"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -300,6 +303,9 @@ std::string redact_secret_values(std::string_view sv) {
         ++g_ring_count;
     }
 
+#ifdef WINTER_SD_LOG
+    sdlog::enqueue(std::to_underlying(lvl), slot.tag, slot.msg);
+#endif
     if (LogSinkFn sink = g_sink.load(std::memory_order_acquire); sink != nullptr) {
         sink(std::to_underlying(lvl), safe_tag, sanitized.c_str());
         return;

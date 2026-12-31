@@ -68,7 +68,8 @@ fi
 echo "[WinterMemories] Step 3/5: Building native C++23 Switch ELF & static libraries into ${BUILD_DIR}..."
 cmake -S "${ROOT}" -B "${BUILD_DIR}" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="${DEVKITPRO}/cmake/Switch.cmake" \
-    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_BUILD_TYPE="${WINTER_BUILD_TYPE:-Release}" \
+    -DWINTER_SD_LOG="${WINTER_SD_LOG:-OFF}" \
     -DWINTER_BUILD_TESTS=OFF
 # Build every Switch target (winter_switch + all project archives). Later phases add
 # winter_vfs / winter_mv / winter_app through cmake/mv_runtime.cmake and src/app/.

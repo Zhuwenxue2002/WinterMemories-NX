@@ -70,6 +70,15 @@ add_library(winter_core STATIC
   src/core/Log.cpp
   src/core/UsbTelemetry.cpp
 )
+option(WINTER_SD_LOG "Enable runtime SD diagnostics" OFF)
+if(WINTER_SD_LOG)
+  if(NINTENDO_SWITCH AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+    # Keep optimized stack frames on Switch while retaining debug symbols and assertions.
+    target_compile_options(winter_warnings INTERFACE -O2 -g)
+  endif()
+  target_sources(winter_core PRIVATE src/core/SdLog.cpp)
+  target_compile_definitions(winter_core PUBLIC WINTER_SD_LOG=1)
+endif()
 target_include_directories(winter_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(winter_core PRIVATE winter_warnings)
 if(NINTENDO_SWITCH)
@@ -124,4 +133,10 @@ elseif(WINTER_BUILD_TESTS)
   )
   target_link_libraries(test_foundation PRIVATE winter_warnings winter_core winter_ui_kit Threads::Threads)
   add_test(NAME FoundationTests COMMAND test_foundation)
+endif()
+
+if(WINTER_SD_LOG AND WINTER_BUILD_TESTS AND NOT NINTENDO_SWITCH)
+  add_executable(test_sd_log tests/test_sd_log.cpp)
+  target_link_libraries(test_sd_log PRIVATE winter_warnings winter_core)
+  add_test(NAME SdLogTests COMMAND test_sd_log)
 endif()

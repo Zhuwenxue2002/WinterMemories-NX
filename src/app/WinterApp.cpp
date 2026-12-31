@@ -2,6 +2,9 @@
 
 #include "core/AtomicFile.hpp"
 #include "core/Log.hpp"
+#ifdef WINTER_SD_LOG
+#include "core/SdLog.hpp"
+#endif
 #include "core/UsbTelemetry.hpp"
 #include "ui/UiKit.hpp"
 
@@ -306,6 +309,12 @@ void WinterApp::init_save_store(const WinterAppOptions& opts) {
 }
 
 void WinterApp::write_fatal_log(const std::string& reason) const {
+#ifdef WINTER_SD_LOG
+    if (sdlog::active()) {
+        log_error("Fatal", "%s", reason.c_str());
+        sdlog::flush(true);
+    }
+#endif
     if (error_log_path_.empty() || reason.empty()) return;
     std::string payload = "WinterMemories fatal error:\n";
     payload += reason;
@@ -896,9 +905,22 @@ void WinterApp::update_telemetry(float dt_sec, const FramePerfSample* perf,
 bool WinterApp::tick_once(float dt_sec, const platform::InputFrame& input) {
     if (!initialized_) return false;
 
+#ifdef WINTER_SD_LOG
+    if (sdlog::active() && (input.buttons_down || input.touch_just_pressed)) {
+        log_info("Input", "down=0x%llx held=0x%llx touch=%d",
+                 static_cast<unsigned long long>(input.buttons_down),
+                 static_cast<unsigned long long>(input.buttons_held), int(input.touch_just_pressed));
+    }
+#endif
     bool resumed_or_refocused = false;
     const bool focused = lifecycle_->is_focused();
     if (focused != prev_focused_) {
+#ifdef WINTER_SD_LOG
+        if (sdlog::active()) {
+            log_info("Focus", "focused=%d", int(focused));
+            sdlog::flush(true);
+        }
+#endif
         prev_focused_ = focused;
         if (audio_sink_) audio_sink_->set_focus_paused(!focused);
         if (!focused) {
@@ -995,6 +1017,9 @@ bool WinterApp::tick_once(float dt_sec, const platform::InputFrame& input) {
     ui_state_map_id_ = runtime_->fast_current_map_id();
     const char* post_sc = runtime_->fast_current_scene_name();
     ui_state_scene_name_.assign(post_sc ? post_sc : "");
+#ifdef WINTER_SD_LOG
+    sdlog::scene(ui_state_map_id_, ui_state_scene_name_, int(ui_input_state_.active_event_id));
+#endif
 
     // Unified scoped CPU boost controller (B/L/E/S/G/H + wall-clock/dt 10s cap + 3s cooldown).
     update_post_step_boost(dt_sec);
@@ -1102,6 +1127,18 @@ bool WinterApp::tick_once(float dt_sec, const platform::InputFrame& input) {
 
 int WinterApp::run(const WinterAppOptions& opts) {
     std::string err;
+#if defined(WINTER_SD_LOG) && defined(__SWITCH__)
+    struct LogSession {
+        ~LogSession() {
+            if (sdlog::active()) log_info("SD", "session ended");
+            sdlog::stop();
+        }
+    } log_session;
+    if (sdlog::start("sdmc:/switch/WinterMemories/logs")) {
+        log_info("SD", "WinterMemories-NX debug session started");
+        sdlog::flush(true);
+    }
+#endif
     const bool ok = init(opts, err);
     if (!initialized_) return 1;
     if (!ok && !err.empty()) {
@@ -1113,6 +1150,9 @@ int WinterApp::run(const WinterAppOptions& opts) {
     int loops = 0;
     while (lifecycle_->step_frame(dt, input)) {
         if (!tick_once(dt, input)) break;
+#ifdef WINTER_SD_LOG
+        sdlog::flush();
+#endif
         ++loops;
         if (opts.max_frames > 0 && loops >= opts.max_frames) break;
     }

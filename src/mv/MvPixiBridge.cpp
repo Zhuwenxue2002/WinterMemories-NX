@@ -1,6 +1,9 @@
 #include "mv/MvPixiBridge.hpp"
 
 #include "core/Log.hpp"
+#ifdef WINTER_SD_LOG
+#include "core/SdLog.hpp"
+#endif
 #include "mv/MvCanvas2D.hpp"
 #include "mv/MvInputFormBridge.hpp"
 #include "mv/MvSceneExtractor.hpp"
@@ -7394,6 +7397,19 @@ void MvPixiBridge::record_js_exception(std::string_view context_label) {
     ++js_error_count_;
     last_error_ = std::string(context_label) + ": " + msg;
     winter::log_error("MvPixiBridge", "%s", last_error_.c_str());
+#ifdef WINTER_SD_LOG
+    // The core logger bounds individual records. Preserve separate QuickJS frames.
+    if (sdlog::active()) {
+        std::string_view trace(msg);
+        for (int i = 0; i < 64; ++i) {
+            const auto nl = trace.find('\n');
+            if (nl == std::string_view::npos) break;
+            trace.remove_prefix(nl + 1);
+            const auto frame = trace.substr(0, trace.find('\n'));
+            if (!frame.empty()) winter::log_error("JSStack", "%s", std::string(frame).c_str());
+        }
+    }
+#endif
 }
 
 void MvPixiBridge::drain_jobs() {

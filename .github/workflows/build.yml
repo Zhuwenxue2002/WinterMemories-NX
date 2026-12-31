@@ -1,4 +1,4 @@
-name: Switch build
+name: Switch SD Debug
 on:
   push:
     branches: ['**']
@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 45
     container: devkitpro/devkita64:latest
     env:
+      WINTER_BUILD_TYPE: Debug
+      WINTER_SD_LOG: "ON"
       DEVKITPRO: /opt/devkitpro
       CMAKE_BUILD_PARALLEL_LEVEL: "3"
     steps:
@@ -27,12 +29,13 @@ jobs:
           bash scripts/build-switch.sh
           mkdir -p dist/switch/WinterMemories
           cp build/switch/WinterMemories.nro dist/switch/WinterMemories/
-          cp LICENSE dist/
+          cp LICENSE SD-DEBUG.md dist/
+          echo "Debug $GITHUB_SHA" > dist/BUILD.txt
           cd dist
           sha256sum switch/WinterMemories/WinterMemories.nro > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: WinterMemories-NX-${{ github.run_number }}
+          name: WinterMemories-NX-SD-Debug-${{ github.run_number }}
           path: dist/
           if-no-files-found: error
           retention-days: 30
@@ -49,6 +52,6 @@ jobs:
           persist-credentials: false
       - run: |
           bash scripts/audit-ui-tokens.sh
-          cmake --preset release
+          cmake --preset release -DWINTER_SD_LOG=ON
           cmake --build build/release -j3
           ctest --test-dir build/release --output-on-failure
