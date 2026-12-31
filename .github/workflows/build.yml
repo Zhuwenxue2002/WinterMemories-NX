@@ -1,0 +1,54 @@
+name: Switch build
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: devkitpro/devkita64:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      CMAKE_BUILD_PARALLEL_LEVEL: "3"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Switch dependencies
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends cmake ninja-build python3 ca-certificates
+          dkp-pacman -Syu --noconfirm --needed deko3d uam libnx switch-tools switch-cmake devkita64-cmake dkp-cmake-common-utils switch-libpng switch-libjpeg-turbo switch-libvorbisidec switch-libogg switch-freetype switch-harfbuzz switch-bzip2 switch-zlib
+      - name: Build shaders, compile and audit NRO
+        run: |
+          bash scripts/build-switch.sh
+          mkdir -p dist/switch/WinterMemories
+          cp build/switch/WinterMemories.nro dist/switch/WinterMemories/
+          cp LICENSE dist/
+          cd dist
+          sha256sum switch/WinterMemories/WinterMemories.nro > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinterMemories-NX-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+  host:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    steps:
+      - run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git g++ cmake ninja-build pkg-config ca-certificates libfreetype-dev libpng-dev libturbojpeg0-dev libvorbis-dev libogg-dev zlib1g-dev
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          bash scripts/audit-ui-tokens.sh
+          cmake --preset release
+          cmake --build build/release -j3
+          ctest --test-dir build/release --output-on-failure
