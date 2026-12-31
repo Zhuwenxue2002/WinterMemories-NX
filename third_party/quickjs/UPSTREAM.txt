@@ -1,0 +1,7 @@
+QuickJS-ng upstream: https://github.com/quickjs-ng/quickjs.git
+Commit: d1593db5c1a9da7dd94911eaddfb91006b26fe42
+Version: 0.19.0 (QJS_VERSION in quickjs.h)
+Imported: core interpreter only (quickjs.c, libregexp.c, libunicode.c, dtoa.c + headers, LICENSE).
+Excluded: .git, qjs.c, qjsc.c, quickjs-libc.{c,h}, js_native_api.h/node_api.h (QJS_ENABLE_NAPI off), tests, run-test262.c.
+Local modifications: none.
+Build notes: compile as C11/gnu11 with -DNDEBUG (otherwise ENABLE_DUMPS is defined); CONFIG_ATOMICS uses pthread_cond*/mutex (provided by libnx newlib).

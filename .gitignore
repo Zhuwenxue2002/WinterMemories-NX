@@ -1,0 +1,66 @@
+# Build artifacts & Switch outputs
+build/
+*.nro
+*.nsp
+*.nso
+*.npdm
+*.elf
+*.nacp
+*.map
+*.o
+*.d
+*.a
+*.so
+*.dksh
+compile_commands.json
+
+# Copyrighted game data & installers (NEVER commit)
+样本/
+samples/
+*.exe
+*.dll
+*.pak
+*.rpgmv*
+*.rpgsave
+*.psd
+
+# Copyrighted fonts (NEVER commit)
+*.ttf
+*.TTF
+*.otf
+
+# Console keys (NEVER commit)
+keys/
+*.keys
+prod.keys
+title.keys
+
+# Local runtime staging & backups
+romfs/
+icon_official.jpg
+backups/
+backup/
+.local/
+
+# Caches, logs & editor files
+.cache/
+.tmp/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+logs/
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archives & backups
+*.zip
+*.7z
+*.rar
+*.apk
+*.tar.gz
+*.bak
+*.orig
